@@ -1,4 +1,4 @@
-"""Phase 4: run with `python -m streamlit run app.py`."""
+"""Phase 4: run with `python -m streamlit run src/app.py`."""
 
 import csv
 from decimal import Decimal, InvalidOperation
@@ -72,7 +72,7 @@ def checkout():
     st.session_state.lines = []
     st.session_state.frame = None
     st.session_state.failure = None
-    st.session_state.notice = f"Checkout complete. Saved bills/{path.name}"
+    st.session_state.notice = f"Checkout complete. Saved src/bills/{path.name}"
 
 
 def start_camera():

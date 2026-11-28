@@ -23,6 +23,8 @@ video, tracks them, adds billable items to a cart and saves a CSV receipt.
 
 ## Modules
 
+The source code is in the `src/` folder.
+
 | File | Responsibility |
 |---|---|
 | `app.py` | Interface: Home, Analytics, History and Settings pages |
@@ -61,7 +63,7 @@ on old frames waiting in the camera driver's queue.
 ### Billing
 Prices use Python's `Decimal` type to avoid floating-point rounding errors.
 Each receipt has a unique ID and an Indian Standard Time timestamp, and is saved
-in `bills/`. Checkout is refused if the cart is empty or an item has no price.
+in `src/bills/`. Checkout is refused if the cart is empty or an item has no price.
 
 ## Limitations
 

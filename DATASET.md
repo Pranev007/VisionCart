@@ -21,7 +21,7 @@ is needed, which is downloaded on first use.
 ## How the classes are used
 
 - All 80 classes can be detected.
-- `prices.py` gives a sample price in INR to the classes that are billed.
+- `src/prices.py` gives a sample price in INR to the classes that are billed.
 - Classes priced `None` (such as people, animals, vehicles, furniture and large
   appliances) are detected but not billed.
 - Prices are illustrative values written for this project. They are not part of

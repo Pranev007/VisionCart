@@ -17,7 +17,7 @@ Use Python 3.11 or newer. In Windows PowerShell, from the project folder:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m streamlit run src\app.py
 ```
 
 Open the local URL printed by Streamlit, usually `http://localhost:8501`.
@@ -31,9 +31,9 @@ for the remaining commands. A GPU is optional. The first run downloads
    or `1` for an external USB webcam. Save and return to **Home**.
 2. Click **Start camera** and show items clearly. Each new tracking ID adds one unit.
 3. Scroll inside the cart to review all items; use trash buttons to remove units.
-4. Click **Checkout** to save a receipt in `bills/`, stop the camera, and clear the cart.
+4. Click **Checkout** to save a receipt in `src/bills/`, stop the camera, and clear the cart.
 
-Edit `ITEM_PRICES` in `prices.py` to change the sample INR prices per item.
+Edit `ITEM_PRICES` in `src/prices.py` to change the sample INR prices per item.
 Entries set to `None` are detected but not billed. For custom classes, select
 trained `.pt` weights in Settings and add prices matching their labels.
 
@@ -52,9 +52,11 @@ trained `.pt` weights in Settings and add prices matching their labels.
 ## Tests and webcam check
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe webcam_test.py --camera 1
-.\.venv\Scripts\python.exe detect.py --camera 1 --classes all
+cd src
+..\.venv\Scripts\python.exe -m unittest discover -s tests -v
+cd ..
+.\.venv\Scripts\python.exe src\webcam_test.py --camera 1
+.\.venv\Scripts\python.exe src\detect.py --camera 1 --classes all
 ```
 
 Close the webcam test before running another camera script. Virtual environments,
