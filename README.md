@@ -43,7 +43,11 @@ trained `.pt` weights in Settings and add prices matching their labels.
 - Bread, biscuits, pens, and pencils require custom-trained weights.
 - Scan each item once: losing tracking or restarting the camera can add duplicates.
 - The cart lasts for the current browser session; CSV receipts persist on disk.
-- Fast enrollment can admit false positives. Review the bill before checkout.
+- An item is added once it is detected in 3 frames (about 0.1 s), which filters
+  one-frame false positives but not a wrong object held steadily in view.
+  Review the bill before checkout.
+- Furniture, vehicles, and large appliances are detected but not billed, so
+  background clutter such as a chair or TV does not enter the cart.
 
 ## Tests and webcam check
 

@@ -3,34 +3,34 @@
 import numpy as np
 from ultralytics import YOLO
 
-from camera import open_camera
+from camera import LatestFrameReader, open_camera
 from detect import resolve_class_ids
 from tracking import CheckoutTracker
 
 
 class LiveCheckout:
     def __init__(self, model_path: str, camera_index: int,
-                 classes: list[str], confidence: float, image_size: int = 480):
-        self.capture = None
+                 classes: list[str], confidence: float, image_size: int = 480,
+                 min_hits: int = 3):
+        self.frames = None
         self.model = YOLO(model_path)
         if self.model.task != "detect":
             raise ValueError("Please select an object detection model.")
         self.class_ids = resolve_class_ids(self.model, classes)
         self.confidence = confidence
         self.image_size = image_size
-        self.tracker = CheckoutTracker(confidence)
+        self.tracker = CheckoutTracker(confidence, min_hits)
         # Pay model/predictor initialization cost during Start, before live scans.
         self.model.predict(
             source=np.zeros((480, 640, 3), dtype=np.uint8),
             classes=self.class_ids, conf=confidence, imgsz=image_size, verbose=False,
         )
-        self.capture = open_camera(camera_index)
+        # Drain the driver's frame queue so each inference sees the newest frame.
+        self.frames = LatestFrameReader(open_camera(camera_index))
 
     def read(self):
         """Return an annotated BGR frame and (tracking ID, class name) pairs."""
-        success, frame = self.capture.read()
-        if not success or frame is None:
-            raise RuntimeError("Could not read the webcam. Check its connection and restart.")
+        frame = self.frames.read()
         result = self.model.predict(
             source=frame,
             classes=self.class_ids, conf=self.confidence, imgsz=self.image_size,
@@ -48,9 +48,9 @@ class LiveCheckout:
 
     def close(self):
         """Idempotent cleanup for Stop, Checkout, and inference errors."""
-        if self.capture is not None:
-            self.capture.release()
-            self.capture = None
+        if self.frames is not None:
+            self.frames.close()
+            self.frames = None
 
     def __del__(self):
         # Best-effort cleanup if Streamlit discards a disconnected session.

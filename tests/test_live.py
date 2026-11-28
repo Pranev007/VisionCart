@@ -12,7 +12,7 @@ from cart import PersistentCart
 
 
 class LiveTests(unittest.TestCase):
-    def test_new_items_enter_on_first_detected_frame_and_keep_their_ids(self):
+    def test_tracks_keep_their_ids_through_the_cart(self):
         image = np.zeros((64, 64, 3), dtype=np.uint8)
         names = {0: "apple", 1: "bottle"}
         # Raw detector boxes: xyxy, confidence, class ID (no IDs yet).
@@ -29,13 +29,13 @@ class LiveTests(unittest.TestCase):
         capture = Mock()
         capture.read.return_value = (True, image)
         with patch("live.YOLO", return_value=model), patch("live.open_camera", return_value=capture):
-            live = LiveCheckout("yolov8n.pt", 1, ["all"], 0.5)
+            # min_hits=1 isolates ID handling; confirmation is tested separately.
+            live = LiveCheckout("yolov8n.pt", 1, ["all"], 0.5, min_hits=1)
             cart = PersistentCart()
             cart.begin_scan()
             _, detections = live.read()
             self.assertEqual(detections, [])
             _, detections = live.read()
-            # New tracks after frame 1 must not wait for a second sighting.
             self.assertEqual([name for _, name in detections], ["apple", "apple", "bottle"])
             self.assertEqual(len({track_id for track_id, _ in detections}), 3)
             cart.observe(detections)
@@ -68,6 +68,33 @@ class LiveTests(unittest.TestCase):
             live.read()
             self.assertEqual(model.predict.call_count, 2)
             self.assertTrue(all(call.kwargs["imgsz"] == 640 for call in model.predict.call_args_list))
+            live.close()
+
+
+    def test_items_need_three_sightings_and_take_the_majority_class(self):
+        image = np.zeros((64, 64, 3), dtype=np.uint8)
+        names = {0: "cup", 1: "bowl"}
+
+        def frame(class_id):
+            return [Results(image, "frame", names,
+                            boxes=torch.tensor([[5, 5, 40, 40, 0.9, class_id]]))]
+
+        empty = [Results(image, "frame", names, boxes=torch.empty((0, 6)))]
+        model = Mock(task="detect", names=names)
+        # Warmup, then the same object seen as cup, bowl, cup, cup.
+        model.predict.side_effect = [empty, frame(0), frame(1), frame(0), frame(0)]
+        capture = Mock()
+        capture.read.return_value = (True, image)
+        with patch("live.YOLO", return_value=model), patch("live.open_camera", return_value=capture):
+            live = LiveCheckout("yolov8n.pt", 1, ["all"], 0.5)
+            # A one- or two-frame detection never reaches the cart.
+            self.assertEqual(live.read()[1], [])
+            self.assertEqual(live.read()[1], [])
+            confirmed = live.read()[1]
+            self.assertEqual(len(confirmed), 1)
+            # Two cup votes beat one bowl vote, though the latest frames flickered.
+            self.assertEqual(confirmed[0][1], "cup")
+            self.assertEqual(live.read()[1], confirmed)
             live.close()
 
 

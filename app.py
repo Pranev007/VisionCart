@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 from io import StringIO
 from pathlib import Path
 
+import cv2
 import streamlit as st
 
 from billing import build_bill, grand_total, save_bill
@@ -160,7 +161,10 @@ def show_live_checkout():
         if st.session_state.frame is None:
             camera_placeholder()
         else:
-            st.image(st.session_state.frame, channels="BGR", width="stretch")
+            # Encode once at quality 80: st.image would send ~3.5x larger q100 JPEGs.
+            encoded = cv2.imencode(".jpg", st.session_state.frame,
+                                   [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
+            st.image(encoded, width="stretch")
         index = st.session_state.config["camera"]
         st.markdown(
             f'<div class="camera-note"><span>CAMERA {index:02d} <b> / External feed</b></span>'

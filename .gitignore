@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *.pt
 runs/
+datasets/
 bills/
 .env
 .env.*
